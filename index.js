@@ -5,7 +5,7 @@ import Events from './lib/Events.js';
 
 let Service, Characteristic, Homebridge, Accessory, HapStatusError, HAPStatus, HAPStorage;
 
-const PLUGIN_NAME = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).name; // fork: published under a scoped name
+const PLUGIN_NAME = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).name; // fork: published as @balint.lorand/homebridge-webos-tv
 const PLATFORM_NAME = 'webostv';
 const PLUGIN_VERSION = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 

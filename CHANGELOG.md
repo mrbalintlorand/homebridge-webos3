@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ## [2.5.3-fork.1] - 2026-12-19
-Fork of homebridge-webos-tv 2.5.3, published as `@mrbalintlorand/homebridge-webos-tv`.
+Fork of homebridge-webos-tv 2.5.3, published as `@balint.lorand/homebridge-webos-tv`.
 ### Added
 - `powerOnMethod` (`wol`, `cec`, `both`) and `cecCommand`: turn the TV on over HDMI-CEC for TVs that do not wake over the network. Default command: `cec-ctl -d /dev/cec0 --to 0 --image-view-on`, run without a shell. Held back until 10 s after an off and resent every 10 s while waking.
 - `wakeTimeout` (default 90 s; a webOS 2 TV measured 59 s from CEC wake to on): after a power on the TV shows as on while webOS starts, the connection is retried every 2 s, and an off pressed in that time is sent once the TV answers instead of being dropped.

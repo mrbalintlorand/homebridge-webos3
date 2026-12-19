@@ -12,7 +12,7 @@
 
 </span>
 
-> **Fork.** This is [mrbalintlorand/homebridge-webos3](https://github.com/mrbalintlorand/homebridge-webos3), a fork of [merdok/homebridge-webos-tv](https://github.com/merdok/homebridge-webos-tv) published as `@mrbalintlorand/homebridge-webos-tv`. It adds:
+> **Fork.** This is [mrbalintlorand/homebridge-webos3](https://github.com/mrbalintlorand/homebridge-webos3), a fork of [merdok/homebridge-webos-tv](https://github.com/merdok/homebridge-webos-tv) published as `@balint.lorand/homebridge-webos-tv`. It adds:
 >
 > | Option | Default | What it does |
 > |---|---|---|
