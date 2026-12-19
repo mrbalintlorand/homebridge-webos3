@@ -79,7 +79,7 @@
               "title": "Wake timeout",
               "description": "Seconds after a power on during which the TV shows as on while webOS starts. An off pressed in that time is sent once the TV answers. 0 disables this.",
               "type": "number",
-              "default": 60,
+              "default": 90,
               "minimum": 0
             },
             "deepDebugLog": {

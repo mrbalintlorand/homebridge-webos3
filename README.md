@@ -18,7 +18,7 @@
 > |---|---|---|
 > | `powerOnMethod` | `wol` | `wol`, `cec` or `both`. `cec` turns the TV on over HDMI-CEC from the Homebridge host, for TVs that do not wake over the network. |
 > | `cecCommand` | `cec-ctl -d /dev/cec0 --to 0 --image-view-on` | The CEC wake command, split on spaces and run without a shell. The default sends an unaddressed "image view on", which works even when the host has no CEC address while the TV sleeps. Needs `cec-utils` and the Homebridge user in the `video` group. |
-> | `wakeTimeout` | `60` | Seconds after a power on during which the TV shows as on while webOS starts. The connection is retried every 2 s; an off pressed in that time is sent as soon as the TV answers. `0` disables it. |
+> | `wakeTimeout` | `90` | Seconds after a power on during which the TV shows as on while webOS starts. The connection is retried every 2 s; an off pressed in that time is sent as soon as the TV answers. `0` disables it. |
 > | `channelSlider` | `false` | Adds a *Live TV* light bulb (on = Live TV open, brightness = channel number modulo 100) and a *Channel Constant* light bulb for the hundreds: 1-9 means x100, 10-99 uses the tens digit (30-39 = 300). Example: constant 2 + Live TV 15 = channel 215. |
 >
 > Only one of `homebridge-webos-tv` and this fork can be installed: both register the `webostv` platform.

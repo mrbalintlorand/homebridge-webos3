@@ -53,7 +53,7 @@ test('the connection is retried every 2 seconds while waking, then the normal ba
   h.advance(10000);
   assert.equal(counts.connect, 6);
   assert.equal(tv.reconnectBackoff, 5000);
-  h.advance(50000);
+  h.advance(80000);
   assert.equal(tv.isWaking(), false);
   const connectsAtTimeout = counts.connect;
   h.advance(4999);
@@ -152,7 +152,7 @@ test('the pending off stops once the TV is off', async () => {
 test('a null or text wake timeout is handled', async () => {
   const { tv } = await wakingController();
   tv.setWakeTimeout(null);
-  assert.equal(tv.wakeTimeout, 60000);
+  assert.equal(tv.wakeTimeout, 90000);
   tv.setWakeTimeout('45');
   assert.equal(tv.wakeTimeout, 45000);
 });
