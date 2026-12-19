@@ -705,7 +705,7 @@ class webosTvDevice {
   }
 
 
-  // Channel slider (fork): a "Live TV" light bulb whose brightness is the channel number modulo 100,
+  // Channel slider (fork): a "Channel" light bulb whose brightness is the channel number modulo 100,
   // and a "Channel Constant" light bulb whose brightness gives the hundreds. HomeKit has no number
   // input, so two sliders reach channels above 100.
   prepareChannelSliderService() {
@@ -716,7 +716,7 @@ class webosTvDevice {
     this.channelConstant = 0;
     this.channelSliderChannelMap = {};
 
-    const liveTvName = this.name + ' Live TV';
+    const liveTvName = this.name + ' Channel';
     this.liveTvChannelService = new Service.Lightbulb(liveTvName, 'liveTvChannelService');
     this.liveTvChannelService
       .getCharacteristic(Characteristic.On)
