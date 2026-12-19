@@ -15,6 +15,7 @@ const DEFAULT_INPUT_SOURCES_LIMIT = 45;
 const BUTTON_RESET_TIMEOUT = 20; // in milliseconds
 const AUTOMATIONS_TRIGGER_TIMEOUT = 400; // in milliseconds
 const MIN_POLLING_INTERVAL = 3; // in seconds - lower values can cause reconnect storms
+const CHANNEL_SLIDER_PENDING_TIMEOUT = 10000; // fork: how long the channel slider shows a requested channel the TV has not confirmed, in milliseconds
 
 export default (homebridge) => {
   Service = homebridge.hap.Service;
@@ -1821,7 +1822,21 @@ class webosTvDevice {
   }
 
   getLiveTvSliderChannel() {
-    return this.getCurrentChannelNumber() % 100;
+    return this.getSliderChannelNumber() % 100;
+  }
+
+  // the channel the slider shows: a requested channel the TV has not confirmed yet, else the current one
+  getSliderChannelNumber() {
+    const channelNumber = this.getCurrentChannelNumber();
+    const pending = this.channelSliderPending;
+    if (pending) {
+      if (channelNumber === pending.channelNumber || Date.now() > pending.until) {
+        this.channelSliderPending = null;
+      } else {
+        return pending.channelNumber;
+      }
+    }
+    return channelNumber;
   }
 
   setLiveTvSliderChannel(level) {
@@ -1841,6 +1856,24 @@ class webosTvDevice {
       return;
     }
     this.lgTvCtrl.switchToLiveTvAndOpenChannel(channelNumber, channelId || null);
+
+    // Show the requested channel until the TV confirms it, so a status update that still
+    // carries the old channel does not move the slider back. Then read the channel back from
+    // the TV in case its channel subscription missed the change.
+    this.channelSliderPending = { channelNumber: channelNumber, until: Date.now() + CHANNEL_SLIDER_PENDING_TIMEOUT };
+    clearTimeout(this.channelSliderRefreshTimer);
+    const refresh = (delays) => {
+      if (delays.length === 0) {
+        return;
+      }
+      this.channelSliderRefreshTimer = setTimeout(() => {
+        if (this.isTvOn() && this.getCurrentChannelNumber() !== channelNumber) {
+          this.lgTvCtrl.refreshCurrentLiveTvChannel().finally(() => this.updateChannelSlider());
+          refresh(delays.slice(1));
+        }
+      }, delays[0]);
+    };
+    refresh([3000, 4000]);
   }
 
   getCurrentChannelNumber() {
@@ -2132,7 +2165,7 @@ class webosTvDevice {
     const liveTvOn = this.getLiveTvSliderState();
     this.liveTvChannelService.getCharacteristic(Characteristic.On).updateValue(liveTvOn);
     if (liveTvOn) {
-      const channelNumber = this.getCurrentChannelNumber();
+      const channelNumber = this.getSliderChannelNumber();
       this.liveTvChannelService.getCharacteristic(Characteristic.Brightness).updateValue(channelNumber % 100);
       // Only follow the TV's hundreds when the channel really changed. Other events (the
       // foreground app is re-reported often) must not overwrite a constant the user just set.
