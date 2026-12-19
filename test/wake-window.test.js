@@ -11,6 +11,7 @@ async function wakingController(method = 'cec') {
   tv.connect = () => counts.connect++;
   tv.turnOff = () => counts.turnOff++;
   tv.on('powerStateChanged', () => counts.powerStateChanged++);
+  tv.now = () => 1000000; // far from the last off, so no CEC cooldown unless a test sets one
   tv.setPowerOnMethod(method);
   return { h, tv, counts };
 }
@@ -155,4 +156,51 @@ test('a null or text wake timeout is handled', async () => {
   assert.equal(tv.wakeTimeout, 90000);
   tv.setWakeTimeout('45');
   assert.equal(tv.wakeTimeout, 45000);
+});
+
+test('a power on right after an off waits for the cec cooldown before waking the TV', async () => {
+  const { h, tv } = await wakingController();
+  tv.lastOffAt = 1000000 - 3000; // turned off 3 s ago
+  tv.setTvPowerState(true);
+  assert.equal(tv.isTvOnOrWaking(), true);
+  assert.equal(h.execCalls.length, 0);
+  h.advance(6999);
+  assert.equal(h.execCalls.length, 0);
+  h.advance(1);
+  assert.equal(h.execCalls.length, 1);
+});
+
+test('the TV turning off starts the cec cooldown', async () => {
+  const { tv } = await wakingController();
+  tv.emit('tvTurnedOff', {});
+  assert.equal(tv.lastOffAt, 1000000);
+});
+
+test('the cec wake is resent every 10 s until the TV is on', async () => {
+  const { h, tv } = await wakingController();
+  tv.setTvPowerState(true);
+  assert.equal(h.execCalls.length, 1);
+  h.advance(10000);
+  assert.equal(h.execCalls.length, 2);
+  h.advance(10000);
+  assert.equal(h.execCalls.length, 3);
+  tvReportsOn(tv);
+  h.advance(30000);
+  assert.equal(h.execCalls.length, 3);
+});
+
+test('an off while waking stops the cec resends', async () => {
+  const { h, tv } = await wakingController();
+  tv.setTvPowerState(true);
+  tv.setTvPowerState(false);
+  h.advance(30000);
+  assert.equal(h.execCalls.length, 1);
+});
+
+test('the cec resends stop at the wake timeout', async () => {
+  const { h, tv } = await wakingController();
+  tv.setWakeTimeout(30);
+  tv.setTvPowerState(true);
+  h.advance(120000);
+  assert.equal(h.execCalls.length, 3); // 0 s, 10 s, 20 s; the window ends at 30 s
 });
