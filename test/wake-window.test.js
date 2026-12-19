@@ -79,7 +79,7 @@ test('an on pressed after a pending off cancels it', async () => {
   tv.setTvPowerState(false);
   tv.setTvPowerState(true);
   assert.equal(tv.isTvOnOrWaking(), true);
-  assert.equal(h.execCalls.length, 1);
+  assert.equal(h.execCalls.length, 2); // the on starts the wake over, cec is sent again
   tvReportsOn(tv);
   assert.equal(counts.turnOff, 0);
   assert.equal(tv.isTvOnOrWaking(), true);
@@ -211,4 +211,29 @@ test('the cec resends stop as soon as the webOS connection is up', async () => {
   tv.connected = true; // connected, but webOS has not reported on yet
   h.advance(30000);
   assert.equal(h.execCalls.length, 1);
+});
+
+test('on after an off while waking restarts the cec resends', async () => {
+  const { h, tv, counts } = await wakingController();
+  tv.setTvPowerState(true);
+  tv.setTvPowerState(false);
+  h.advance(10000); // the resend stops because of the pending off
+  assert.equal(h.execCalls.length, 1);
+  tv.setTvPowerState(true);
+  assert.equal(tv.isTvOnOrWaking(), true);
+  assert.equal(h.execCalls.length, 2);
+  h.advance(10000);
+  assert.equal(h.execCalls.length, 3);
+  tvReportsOn(tv);
+  assert.equal(counts.turnOff, 0);
+});
+
+test('a non-string cec command falls back sensibly', async () => {
+  const { tv } = await wakingController();
+  tv.setCecCommand(['cec-ctl', '--to', '0', '--image-view-on']);
+  assert.equal(tv.cecCommand.join(' '), 'cec-ctl --to 0 --image-view-on');
+  tv.setCecCommand(42);
+  assert.equal(tv.cecCommand.join(' '), 'cec-ctl -d /dev/cec0 --to 0 --image-view-on');
+  tv.setCecCommand('   ');
+  assert.equal(tv.cecCommand.join(' '), 'cec-ctl -d /dev/cec0 --to 0 --image-view-on');
 });
