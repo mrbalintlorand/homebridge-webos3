@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [2.5.3-fork.1] - 2026-12-19
+Fork of homebridge-webos-tv 2.5.3, published as `@mrbalintlorand/homebridge-webos-tv`.
+### Added
+- `powerOnMethod` (`wol`, `cec`, `both`) and `cecCommand`: turn the TV on over HDMI-CEC for TVs that do not wake over the network. Default command: `cec-ctl -d /dev/cec0 --to 0 --image-view-on`, run without a shell.
+- `wakeTimeout` (default 60 s): after a power on the TV shows as on while webOS starts, the connection is retried every 2 s, and an off pressed in that time is sent once the TV answers instead of being dropped.
+- `channelSlider`: Live TV light bulb (brightness = channel number modulo 100) and Channel Constant light bulb (hundreds), ported from the 2018 fork.
+
+
 ## [2.5.3] - 2026-12-14
 ### Changed
 - Require Node.js 22.12.0 or later, 24 or 26, in line with the Node.js versions Homebridge supports. Node.js 18 and 20 are no longer supported.
