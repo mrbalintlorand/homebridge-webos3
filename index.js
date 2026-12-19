@@ -714,6 +714,7 @@ class webosTvDevice {
     }
 
     this.channelConstant = 0;
+    this.channelSliderLastChannel = null;
     this.channelSliderChannelMap = {};
 
     const liveTvName = this.name + ' Channel';
@@ -2132,11 +2133,16 @@ class webosTvDevice {
     this.liveTvChannelService.getCharacteristic(Characteristic.On).updateValue(liveTvOn);
     if (liveTvOn) {
       const channelNumber = this.getCurrentChannelNumber();
-      const constant = Math.floor(channelNumber / 100);
-      this.channelConstant = constant;
       this.liveTvChannelService.getCharacteristic(Characteristic.Brightness).updateValue(channelNumber % 100);
-      this.channelConstantService.getCharacteristic(Characteristic.Brightness).updateValue(constant);
-      this.channelConstantService.getCharacteristic(Characteristic.On).updateValue(constant > 0);
+      // Only follow the TV's hundreds when the channel really changed. Other events (the
+      // foreground app is re-reported often) must not overwrite a constant the user just set.
+      if (channelNumber !== this.channelSliderLastChannel) {
+        this.channelSliderLastChannel = channelNumber;
+        const constant = Math.floor(channelNumber / 100);
+        this.channelConstant = constant;
+        this.channelConstantService.getCharacteristic(Characteristic.Brightness).updateValue(constant);
+        this.channelConstantService.getCharacteristic(Characteristic.On).updateValue(constant > 0);
+      }
     }
   }
 
