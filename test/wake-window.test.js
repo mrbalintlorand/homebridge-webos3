@@ -126,3 +126,33 @@ test('a failed cec command is logged, not thrown', async () => {
   h.execCalls[0].callback(new Error('spawn cec-ctl ENOENT'), '', '');
   assert.ok(logged.some(message => message.includes('CEC power on failed') && message.includes('ENOENT')));
 });
+
+test('the pending off is resent while the TV still reports on, at most 4 times', async () => {
+  const { h, tv, counts } = await wakingController();
+  tv.setTvPowerState(true);
+  tv.setTvPowerState(false);
+  tvReportsOn(tv);
+  assert.equal(counts.turnOff, 1);
+  h.advance(5000);
+  assert.equal(counts.turnOff, 2);
+  h.advance(20000);
+  assert.equal(counts.turnOff, 4);
+});
+
+test('the pending off stops once the TV is off', async () => {
+  const { h, tv, counts } = await wakingController();
+  tv.setTvPowerState(true);
+  tv.setTvPowerState(false);
+  tvReportsOn(tv);
+  tv.tvOn = false;
+  h.advance(30000);
+  assert.equal(counts.turnOff, 1);
+});
+
+test('a null or text wake timeout is handled', async () => {
+  const { tv } = await wakingController();
+  tv.setWakeTimeout(null);
+  assert.equal(tv.wakeTimeout, 60000);
+  tv.setWakeTimeout('45');
+  assert.equal(tv.wakeTimeout, 45000);
+});
