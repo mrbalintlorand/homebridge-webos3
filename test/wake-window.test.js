@@ -204,3 +204,11 @@ test('the cec resends stop at the wake timeout', async () => {
   h.advance(120000);
   assert.equal(h.execCalls.length, 3); // 0 s, 10 s, 20 s; the window ends at 30 s
 });
+
+test('the cec resends stop as soon as the webOS connection is up', async () => {
+  const { h, tv } = await wakingController();
+  tv.setTvPowerState(true);
+  tv.connected = true; // connected, but webOS has not reported on yet
+  h.advance(30000);
+  assert.equal(h.execCalls.length, 1);
+});
