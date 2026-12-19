@@ -152,7 +152,7 @@
             },
             "channelSlider": {
               "title": "Channel slider",
-              "description": "Adds a Channel light bulb (on = Live TV open) whose brightness is the channel number (modulo 100) and a Channel Constant light bulb for the hundreds (1-9 = x100, 10-99 = tens digit x100).",
+              "description": "Adds a "Zap To" light bulb (on = Live TV open) whose brightness is the channel number (modulo 100) and a "Zap To Constant" light bulb for the hundreds (1-9 = x100, 10-99 = tens digit x100).",
               "type": "boolean",
               "default": false
             },

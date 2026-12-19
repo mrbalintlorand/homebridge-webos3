@@ -705,8 +705,8 @@ class webosTvDevice {
   }
 
 
-  // Channel slider (fork): a "Channel" light bulb whose brightness is the channel number modulo 100,
-  // and a "Channel Constant" light bulb whose brightness gives the hundreds. HomeKit has no number
+  // Channel slider (fork): a "Zap To" light bulb whose brightness is the channel number modulo 100,
+  // and a "Zap To Constant" light bulb whose brightness gives the hundreds. HomeKit has no number
   // input, so two sliders reach channels above 100.
   prepareChannelSliderService() {
     if (!this.channelSlider) {
@@ -717,7 +717,7 @@ class webosTvDevice {
     this.channelSliderLastChannel = null;
     this.channelSliderChannelMap = {};
 
-    const liveTvName = this.name + ' Channel';
+    const liveTvName = 'Zap To'; // no "TV" or "channel" in the name: Siri routes those to the Television service
     this.liveTvChannelService = new Service.Lightbulb(liveTvName, 'liveTvChannelService');
     this.liveTvChannelService
       .getCharacteristic(Characteristic.On)
@@ -730,7 +730,7 @@ class webosTvDevice {
     this.setServiceConfiguredName(this.liveTvChannelService, liveTvName);
     this.tvAccesory.addService(this.liveTvChannelService);
 
-    const constantName = this.name + ' Channel Constant';
+    const constantName = 'Zap To Constant';
     this.channelConstantService = new Service.Lightbulb(constantName, 'channelConstantService');
     this.channelConstantService
       .getCharacteristic(Characteristic.On)
