@@ -1848,13 +1848,12 @@ class webosTvDevice {
     // from 10 up its tens digit does (30..39 -> 300), which is easier to hit on a slider
     const constant = this.channelConstant < 10 ? (this.channelConstant * 100) :
       ((this.channelConstant - this.channelConstant % 10) * 10);
-    const channelNumber = constant + level;
-    const channelId = this.channelSliderChannelMap[channelNumber];
-    if (channelId === undefined && Object.keys(this.channelSliderChannelMap).length > 0) {
-      this.logDebug(`Channel slider: no channel ${channelNumber} on the TV`);
-      setTimeout(() => this.updateChannelSlider(), BUTTON_RESET_TIMEOUT);
-      return;
+    const requestedNumber = constant + level;
+    const channelNumber = this.closestSliderChannel(requestedNumber);
+    if (channelNumber !== requestedNumber) {
+      this.logDebug(`Channel slider: no channel ${requestedNumber} on the TV, opening the closest one: ${channelNumber}`);
     }
+    const channelId = this.channelSliderChannelMap[channelNumber];
     this.lgTvCtrl.switchToLiveTvAndOpenChannel(channelNumber, channelId || null);
 
     // Show the requested channel until the TV confirms it, so a status update that still
@@ -1874,6 +1873,25 @@ class webosTvDevice {
       }, delays[0]);
     };
     refresh([3000, 4000]);
+  }
+
+  // the requested channel if the TV has it, else the nearest one; on a tie the one in the
+  // direction the slider moved. Without a channel list the requested number is used as is.
+  closestSliderChannel(requestedNumber) {
+    const available = Object.keys(this.channelSliderChannelMap).map(Number);
+    if (available.length === 0 || this.channelSliderChannelMap[requestedNumber] !== undefined) {
+      return requestedNumber;
+    }
+    const movingUp = requestedNumber >= this.getCurrentChannelNumber();
+    let best = available[0];
+    for (const candidate of available) {
+      const distance = Math.abs(candidate - requestedNumber);
+      const bestDistance = Math.abs(best - requestedNumber);
+      if (distance < bestDistance || (distance === bestDistance && (movingUp ? candidate > best : candidate < best))) {
+        best = candidate;
+      }
+    }
+    return best;
   }
 
   getCurrentChannelNumber() {
