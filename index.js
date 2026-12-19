@@ -5,7 +5,7 @@ import Events from './lib/Events.js';
 
 let Service, Characteristic, Homebridge, Accessory, HapStatusError, HAPStatus, HAPStorage;
 
-const PLUGIN_NAME = 'homebridge-webos-tv';
+const PLUGIN_NAME = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).name; // fork: published under a scoped name
 const PLATFORM_NAME = 'webostv';
 const PLUGIN_VERSION = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
@@ -88,6 +88,13 @@ class webosTvDevice {
     if (this.channelControl === undefined) {
       this.channelControl = true;
     }
+    this.channelSlider = config.channelSlider;
+    if (this.channelSlider === undefined) {
+      this.channelSlider = false;
+    }
+    this.powerOnMethod = config.powerOnMethod || 'wol';
+    this.cecCommand = config.cecCommand;
+    this.wakeTimeout = config.wakeTimeout;
     this.mediaControl = config.mediaControl;
     if (this.mediaControl === undefined) {
       this.mediaControl = false;
@@ -195,6 +202,9 @@ class webosTvDevice {
     this.lgTvCtrl.setDeepDebugLogEnabled(this.deepDebugLog);
     this.lgTvCtrl.setSilentLogEnabled(this.silentLog);
     this.lgTvCtrl.setForceSsl(this.forceSsl);
+    this.lgTvCtrl.setPowerOnMethod(this.powerOnMethod);
+    this.lgTvCtrl.setCecCommand(this.cecCommand);
+    this.lgTvCtrl.setWakeTimeout(this.wakeTimeout);
     this.lgTvCtrl.connect();
 
 
@@ -207,6 +217,9 @@ class webosTvDevice {
 
       //  remove the information service here and add the new one after setup is complete, this way i do not have to save anything?
       this.updateInformationService();
+
+      // channel number to channel id map for the channel slider
+      this.loadChannelSliderChannelMap();
     });
 
     this.lgTvCtrl.on(Events.TV_TURNED_ON, () => {
@@ -239,6 +252,7 @@ class webosTvDevice {
       this.updateActiveInputSource();
       this.updateAppButtons();
       this.updateChannelButtons();
+      this.updateChannelSlider();
     });
 
     this.lgTvCtrl.on(Events.AUDIO_STATUS_CHANGED, () => {
@@ -248,6 +262,7 @@ class webosTvDevice {
 
     this.lgTvCtrl.on(Events.LIVE_TV_CHANNEL_CHANGED, () => {
       this.updateChannelButtons();
+      this.updateChannelSlider();
     });
 
     this.lgTvCtrl.on(Events.SOUND_OUTPUT_CHANGED, () => {
@@ -317,6 +332,7 @@ class webosTvDevice {
     // additional services
     this.prepareVolumeService();
     this.prepareChannelControlService();
+    this.prepareChannelSliderService();
     this.prepareMediaControlService();
     this.prepareScreenControlService();
     this.prepareScreenSaverControlService();
@@ -686,6 +702,49 @@ class webosTvDevice {
 
     this.channelDownService = this.createStatlessSwitchService('Channel Down', 'channelDownService', this.setChannelDown.bind(this));
     this.tvAccesory.addService(this.channelDownService);
+  }
+
+
+  // Channel slider (fork): a "Live TV" light bulb whose brightness is the channel number modulo 100,
+  // and a "Channel Constant" light bulb whose brightness gives the hundreds. HomeKit has no number
+  // input, so two sliders reach channels above 100.
+  prepareChannelSliderService() {
+    if (!this.channelSlider) {
+      return;
+    }
+
+    this.channelConstant = 0;
+    this.channelSliderChannelMap = {};
+
+    const liveTvName = this.name + ' Live TV';
+    this.liveTvChannelService = new Service.Lightbulb(liveTvName, 'liveTvChannelService');
+    this.liveTvChannelService
+      .getCharacteristic(Characteristic.On)
+      .onGet(this.getLiveTvSliderState.bind(this))
+      .onSet(this.setLiveTvSliderState.bind(this));
+    this.liveTvChannelService
+      .addCharacteristic(new Characteristic.Brightness())
+      .onGet(this.getLiveTvSliderChannel.bind(this))
+      .onSet(this.setLiveTvSliderChannel.bind(this));
+    this.setServiceConfiguredName(this.liveTvChannelService, liveTvName);
+    this.tvAccesory.addService(this.liveTvChannelService);
+
+    const constantName = this.name + ' Channel Constant';
+    this.channelConstantService = new Service.Lightbulb(constantName, 'channelConstantService');
+    this.channelConstantService
+      .getCharacteristic(Characteristic.On)
+      .onGet(() => this.channelConstant > 0)
+      .onSet((state) => {
+        this.channelConstant = state ? Math.max(this.channelConstant, 1) : 0;
+      });
+    this.channelConstantService
+      .addCharacteristic(new Characteristic.Brightness())
+      .onGet(() => this.channelConstant)
+      .onSet((constant) => {
+        this.channelConstant = constant;
+      });
+    this.setServiceConfiguredName(this.channelConstantService, constantName);
+    this.tvAccesory.addService(this.channelConstantService);
   }
 
 
@@ -1258,7 +1317,9 @@ class webosTvDevice {
 
   // Power
   getPowerState() {
-    return this.isTvOn() ? Characteristic.Active.ACTIVE : Characteristic.Active.INACTIVE;
+    // while waking after a power on, show the requested state instead of the not yet answering TV
+    let isOn = this.lgTvCtrl ? this.lgTvCtrl.isTvOnOrWaking() : false;
+    return isOn ? Characteristic.Active.ACTIVE : Characteristic.Active.INACTIVE;
   }
 
   setPowerState(state) {
@@ -1738,6 +1799,74 @@ class webosTvDevice {
     }
   }
 
+  // channel slider
+  getLiveTvSliderState() {
+    return this.isTvOn() && this.lgTvCtrl.isLiveTvActive();
+  }
+
+  setLiveTvSliderState(state) {
+    if (!state) {
+      // there is nothing to switch to, keep showing the real state
+      setTimeout(() => this.updateChannelSlider(), BUTTON_RESET_TIMEOUT);
+      return;
+    }
+    if (this.isTvOn()) {
+      if (!this.lgTvCtrl.isLiveTvActive()) {
+        this.lgTvCtrl.openLiveTv();
+      }
+    } else if (this.lgTvCtrl) {
+      this.lgTvCtrl.turnOnTvAndLaunchApp(this.lgTvCtrl.getLiveTvAppId());
+    }
+  }
+
+  getLiveTvSliderChannel() {
+    return this.getCurrentChannelNumber() % 100;
+  }
+
+  setLiveTvSliderChannel(level) {
+    if (!this.isTvOn()) {
+      setTimeout(() => this.updateChannelSlider(), BUTTON_RESET_TIMEOUT);
+      return;
+    }
+    // same mapping as the 2018 fork: a constant below 10 gives the hundreds (3 -> 300),
+    // from 10 up its tens digit does (30..39 -> 300), which is easier to hit on a slider
+    const constant = this.channelConstant < 10 ? (this.channelConstant * 100) :
+      ((this.channelConstant - this.channelConstant % 10) * 10);
+    const channelNumber = constant + level;
+    const channelId = this.channelSliderChannelMap[channelNumber];
+    if (channelId === undefined && Object.keys(this.channelSliderChannelMap).length > 0) {
+      this.logDebug(`Channel slider: no channel ${channelNumber} on the TV`);
+      setTimeout(() => this.updateChannelSlider(), BUTTON_RESET_TIMEOUT);
+      return;
+    }
+    this.lgTvCtrl.switchToLiveTvAndOpenChannel(channelNumber, channelId || null);
+  }
+
+  getCurrentChannelNumber() {
+    let channelNumber = this.lgTvCtrl ? parseInt(this.lgTvCtrl.getCurrentLiveTvChannelNumber(), 10) : 0;
+    return isNaN(channelNumber) ? 0 : channelNumber;
+  }
+
+  loadChannelSliderChannelMap() {
+    if (!this.channelSlider) {
+      return;
+    }
+    this.lgTvCtrl.getChannelList().then((res) => {
+      if (res && Array.isArray(res.channelList)) {
+        this.channelSliderChannelMap = res.channelList.reduce((map, channel) => {
+          let channelNumber = parseInt(channel.channelNumber, 10);
+          if (!isNaN(channelNumber) && channel.channelId) {
+            map[channelNumber] = channel.channelId;
+          }
+          return map;
+        }, {});
+        this.logDebug(`Channel slider: got ${Object.keys(this.channelSliderChannelMap).length} channels`);
+      }
+    }).catch((error) => {
+      this.logDebug(`Channel slider: could not get the channel list, channels are opened by number. ${error}`);
+    });
+  }
+
   // sound output buttons
   getSoundOutputButtonState(soundOutput) {
     let soundOutputButtonEnabled = false;
@@ -1995,6 +2124,22 @@ class webosTvDevice {
     }
   }
 
+  updateChannelSlider() {
+    if (!this.liveTvChannelService) {
+      return;
+    }
+    const liveTvOn = this.getLiveTvSliderState();
+    this.liveTvChannelService.getCharacteristic(Characteristic.On).updateValue(liveTvOn);
+    if (liveTvOn) {
+      const channelNumber = this.getCurrentChannelNumber();
+      const constant = Math.floor(channelNumber / 100);
+      this.channelConstant = constant;
+      this.liveTvChannelService.getCharacteristic(Characteristic.Brightness).updateValue(channelNumber % 100);
+      this.channelConstantService.getCharacteristic(Characteristic.Brightness).updateValue(constant);
+      this.channelConstantService.getCharacteristic(Characteristic.On).updateValue(constant > 0);
+    }
+  }
+
   updateSoundOutputButtons() {
     if (this.configuredSoundOutputButtons) {
       if (this.isTvOn()) {
@@ -2065,6 +2210,7 @@ class webosTvDevice {
     this.updateTvAudioStatus();
     this.updateAppButtons();
     this.updateChannelButtons();
+    this.updateChannelSlider();
     this.updateSoundOutputButtons();
     this.updateScreenStatus();
     this.updateScreenSaverStatus();

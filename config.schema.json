@@ -58,6 +58,30 @@
               "default": 5,
               "minimum": 3
             },
+            "powerOnMethod": {
+              "title": "Power on method",
+              "description": "How to turn the TV on. CEC is for TVs that do not wake over the network; it needs the Homebridge host's HDMI port connected to the TV.",
+              "type": "string",
+              "default": "wol",
+              "oneOf": [
+                { "title": "Wake on LAN", "enum": ["wol"] },
+                { "title": "HDMI-CEC", "enum": ["cec"] },
+                { "title": "Both", "enum": ["both"] }
+              ]
+            },
+            "cecCommand": {
+              "title": "CEC power on command",
+              "description": "Command that wakes the TV over CEC, run without a shell. Default: cec-ctl -d /dev/cec0 --to 0 --image-view-on",
+              "type": "string",
+              "placeholder": "cec-ctl -d /dev/cec0 --to 0 --image-view-on"
+            },
+            "wakeTimeout": {
+              "title": "Wake timeout",
+              "description": "Seconds after a power on during which the TV shows as on while webOS starts. An off pressed in that time is sent once the TV answers. 0 disables this.",
+              "type": "number",
+              "default": 60,
+              "minimum": 0
+            },
             "deepDebugLog": {
               "title": "Enable deep debug log",
               "description": "Enables additional more detailed debug log. Useful when trying to figure out issues with the plugin.",
@@ -125,6 +149,12 @@
               "description": "Whether to show channel up/down buttons.",
               "type": "boolean",
               "default": true
+            },
+            "channelSlider": {
+              "title": "Channel slider",
+              "description": "Adds a Live TV light bulb whose brightness is the channel number (modulo 100) and a Channel Constant light bulb for the hundreds (1-9 = x100, 10-99 = tens digit x100).",
+              "type": "boolean",
+              "default": false
             },
             "mediaControl": {
               "title": "Media control service",
@@ -524,6 +554,9 @@
             "expanded": false,
             "items": [
               "devices[].pollingInterval",
+              "devices[].powerOnMethod",
+              "devices[].cecCommand",
+              "devices[].wakeTimeout",
               "devices[].broadcastAdr",
               "devices[].keyFile",
               "devices[].prefsDir",
@@ -544,6 +577,7 @@
               "devices[].volumeControl",
               "devices[].mediaControl",
               "devices[].channelControl",
+              "devices[].channelSlider",
               "devices[].screenControl",
               "devices[].screenSaverControl",
               "devices[].serviceMenuButton",

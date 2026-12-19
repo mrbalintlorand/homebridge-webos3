@@ -14,6 +14,8 @@ export async function createHarness(entry = 'socket', options = {}) {
   const attempts = [];
   const errors = [];
   const savedKeys = [];
+  const execCalls = [];
+  const wolCalls = [];
 
   class Connection extends EventEmitter {
     connected = true;
@@ -90,7 +92,10 @@ export async function createHarness(entry = 'socket', options = {}) {
     'websocket': { default: { client: Client } },
     'persist-path': { default: () => '/test/pairing' },
     'mkdirp': { default: () => {} },
-    'wake_on_lan': {},
+    'wake_on_lan': { wake: (mac, options, callback) => wolCalls.push(mac) },
+    'node:child_process': {
+      execFile: (file, args, options, callback) => execCalls.push({ file, args, callback })
+    },
     'tcp-ping': {}
   };
   const modules = new Map();
@@ -126,7 +131,7 @@ export async function createHarness(entry = 'socket', options = {}) {
   subject.on('error', error => errors.push(error));
 
   return {
-    subject, clients, attempts, errors, savedKeys,
+    subject, clients, attempts, errors, savedKeys, execCalls, wolCalls,
     advance(milliseconds) {
       const target = now + milliseconds;
       let count = 0;
