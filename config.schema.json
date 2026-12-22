@@ -71,9 +71,9 @@
             },
             "cecCommand": {
               "title": "CEC power on command",
-              "description": "Command that wakes the TV over CEC, run without a shell. Default: cec-ctl -d /dev/cec0 --to 0 --image-view-on",
+              "description": "Command that wakes the TV over CEC, run without a shell. Default: cec-ctl -d /dev/cec0 --playback --to 0 --image-view-on",
               "type": "string",
-              "placeholder": "cec-ctl -d /dev/cec0 --to 0 --image-view-on"
+              "placeholder": "cec-ctl -d /dev/cec0 --playback --to 0 --image-view-on"
             },
             "wakeTimeout": {
               "title": "Wake timeout",
