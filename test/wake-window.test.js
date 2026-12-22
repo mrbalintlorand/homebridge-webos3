@@ -132,6 +132,8 @@ test('a cec-ctl that exits with 0 without waking the TV is logged', async () => 
   for (const [stdout, stderr] of [
     ['Logical Addresses : 0', '\nAdapter is unconfigured, please configure it first.\n'],
     ['\tTx, Not Acknowledged (4), Max Retries\n', ''],
+    ['\tTx, Low Drive (1), Max Retries\n', ''],
+    ['\tTx, Error (1), Max Retries\n', ''],
   ]) {
     const { h, tv } = await wakingController();
     const logged = [];
@@ -147,7 +149,7 @@ test('a sent cec wake logs no problem', async () => {
   const logged = [];
   tv.logInfo = (message) => logged.push(message);
   tv.setTvPowerState(true);
-  h.execCalls[0].callback(null, 'Transmit from Unregistered to TV (15 to 0):\nIMAGE_VIEW_ON (0x04)\n\tSequence: 1 Tx Timestamp: 1.0s\n', '');
+  h.execCalls[0].callback(null, 'Transmit from Unregistered to TV (15 to 0):\nIMAGE_VIEW_ON (0x04)\n\tSequence: 1 Tx Timestamp: 1.0s\n\tTx, OK\n', '');
   assert.equal(logged.some(message => message.includes('did not reach')), false);
 });
 

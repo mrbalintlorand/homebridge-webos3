@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.5.3-fork.2] - 2026-12-22
 ### Fixed
 - CEC power on stopped working after a host reboot: `cec-ctl` sends nothing until the host is registered as a CEC device, and a reboot clears that. The default `cecCommand` now registers on every wake (`--playback`). A custom `cecCommand` needs the same option.
-- `cec-ctl` exits with 0 even when it sent nothing or the TV did not acknowledge. Both are now logged.
+- `cec-ctl` exits with 0 even when it sent nothing or the send failed (for example, not acknowledged). Both are now logged.
 
 
 ## [2.5.3-fork.1] - 2026-12-19
