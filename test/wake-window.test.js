@@ -27,7 +27,7 @@ test('cec power on runs cec-ctl without a shell and shows the TV as on while wak
   tv.setTvPowerState(true);
   // the controller runs in its own vm context, compare plain JSON instead of cross-realm arrays
   assert.equal(JSON.stringify(h.execCalls.map(c => [c.file, c.args])),
-    JSON.stringify([['cec-ctl', ['-d', '/dev/cec0', '--playback', '--to', '0', '--image-view-on']]]));
+    JSON.stringify([['cec-ctl', ['-d', '/dev/cec0', '--unregistered', '--to', '0', '--image-view-on']]]));
   assert.equal(h.wolCalls.length, 0);
   assert.equal(tv.isTvOn(), false);
   assert.equal(tv.isTvOnOrWaking(), true);
@@ -258,7 +258,7 @@ test('a non-string cec command falls back sensibly', async () => {
   tv.setCecCommand(['cec-ctl', '--to', '0', '--image-view-on']);
   assert.equal(tv.cecCommand.join(' '), 'cec-ctl --to 0 --image-view-on');
   tv.setCecCommand(42);
-  assert.equal(tv.cecCommand.join(' '), 'cec-ctl -d /dev/cec0 --playback --to 0 --image-view-on');
+  assert.equal(tv.cecCommand.join(' '), 'cec-ctl -d /dev/cec0 --unregistered --to 0 --image-view-on');
   tv.setCecCommand('   ');
-  assert.equal(tv.cecCommand.join(' '), 'cec-ctl -d /dev/cec0 --playback --to 0 --image-view-on');
+  assert.equal(tv.cecCommand.join(' '), 'cec-ctl -d /dev/cec0 --unregistered --to 0 --image-view-on');
 });
