@@ -1,7 +1,7 @@
 {
   "name": "@balint.lorand/homebridge-webos-tv",
   "displayName": "webOS TV (CEC fork)",
-  "version": "2.5.3-fork.2",
+  "version": "2.5.3-fork.3",
   "description": "Homebridge plugin for LG webOS TVs, fork of homebridge-webos-tv with HDMI-CEC power on and a channel slider",
   "type": "module",
   "exports": "./index.js",

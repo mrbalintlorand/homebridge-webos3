@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [2.5.3-fork.3] - 2026-12-23
+### Fixed
+- The TV switched to the host's HDMI input a few times while starting. The default `cecCommand` now uses `--unregistered` instead of `--playback`, so the resent wakes do not carry the host's CEC address.
+
+
 ## [2.5.3-fork.2] - 2026-12-22
 ### Fixed
 - CEC power on stopped working after a host reboot: `cec-ctl` sends nothing until the host is registered as a CEC device, and a reboot clears that. The default `cecCommand` now registers on every wake (`--playback`). A custom `cecCommand` needs the same option.
